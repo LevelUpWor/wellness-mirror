@@ -13,3 +13,4 @@ attachments
 !.env.example
 .DS_Store
 .node_modules.lock
+fuzzgate-crashes
