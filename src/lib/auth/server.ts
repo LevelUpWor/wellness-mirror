@@ -76,11 +76,25 @@ const env = (key: string): string | undefined => {
 const authDisabled = env("VITE_AUTH_ENABLED") === "false";
 
 // Broker federation creds: the deployer injects a per-app client when deployed;
-// otherwise fall back to the shared live-preview client, which the broker accepts
-// for any `*.grok-sandbox.com` callback (see `./preview`).
+// otherwise use the shared live-preview client, which the broker accepts
+// for any `*.grok-sandbox.com` callback (see `./preview`). The preview secret
+// comes only from the `PREVIEW_CLIENT_SECRET` env var — there is no baked-in
+// fallback (Level Up World LLC, SEC-0001 containment).
 const grokIssuer = env("GROK_AUTH_ISSUER") ?? GROK_ISSUER_DEFAULT;
 const grokClientId = env("GROK_AUTH_CLIENT_ID") ?? PREVIEW_CLIENT_ID;
 const grokClientSecret = env("GROK_AUTH_CLIENT_SECRET") ?? PREVIEW_CLIENT_SECRET;
+
+// Fail closed: with auth enabled but no client secret configured, federated
+// preview sign-in is disabled (no OAuth providers are registered) and this is
+// logged. `authConfigured` stays false, so protected server functions reject
+// unauthenticated callers instead of using any default credential.
+if (!authDisabled && !grokClientSecret) {
+  console.error(
+    "[auth] Preview sign-in disabled: neither GROK_AUTH_CLIENT_SECRET nor " +
+      "PREVIEW_CLIENT_SECRET is set. Set PREVIEW_CLIENT_SECRET in the preview " +
+      "environment to enable federated sign-in.",
+  );
+}
 
 /** True when federated sign-in is active (real auth is enforced). */
 export const authConfigured =
