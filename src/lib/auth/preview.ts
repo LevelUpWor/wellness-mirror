@@ -10,15 +10,27 @@
  * injection. When deployed the deployer injects a per-app
  * `GROK_AUTH_*` that overrides these (see `server.ts`).
  *
- * These MUST equal the broker's `GROK_PREVIEW_CLIENT_ID` /
+ * The client id is `grok_preview`. The client secret is NOT stored in source
+ * (Level Up World LLC, SEC-0001 containment): it is read at runtime from the
+ * `PREVIEW_CLIENT_SECRET` environment variable and must equal the broker's
  * `GROK_PREVIEW_CLIENT_SECRET` (set in the broker's Vercel env; the broker stores
- * only the secret's `base64url(SHA-256)` hash). This is a dedicated, low-privilege
- * client (preview-only, `*.grok-sandbox.com`) — rotate it by regenerating the
- * broker env var and this constant together.
+ * only the secret's `base64url(SHA-256)` hash). If it is unset, preview sign-in
+ * is disabled (fail closed) — see `server.ts`.
  */
 export const PREVIEW_CLIENT_ID = "grok_preview";
-export const PREVIEW_CLIENT_SECRET =
-  "8bcdb7fc5a33874ad933ca568918d5790388a0795e44c4d1dea691f801b17ec5";
+/** Read an env var, treating empty/whitespace as unset. */
+const previewEnv = (key: string): string | undefined => {
+  const value = process.env[key]?.trim();
+  return value ? value : undefined;
+};
+
+/**
+ * Shared live-preview client secret, from the environment only. `undefined`
+ * when unset; `server.ts` then disables preview sign-in instead of falling back.
+ */
+export const PREVIEW_CLIENT_SECRET: string | undefined =
+  previewEnv("PREVIEW_CLIENT_SECRET");
+
 
 /** The shared auth broker issuer (OIDC discovery lives under it). */
 export const GROK_ISSUER_DEFAULT = "https://auth.grok.me";
